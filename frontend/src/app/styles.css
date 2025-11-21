@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import 'ag-grid-community/styles/ag-grid.css';
+@import 'ag-grid-community/styles/ag-theme-quartz.css';
+
+html, body {
+    height: 100%;
+    margin: 0;
+    background-color: #202020;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Personalización Profunda del Tema */
+.ag-theme-quartz-dark {
+    --ag-background-color: #202020;
+    --ag-foreground-color: #d4d4d4;
+    
+    /* Header más limpio */
+    --ag-header-background-color: #252525;
+    --ag-header-foreground-color: #F23E1A;
+    --ag-header-column-separator-display: none; /* Quitar lineas divisorias verticales */
+    
+    --ag-border-color: #333333;
+    --ag-row-hover-color: #2a2a2a;
+    --ag-selected-row-background-color: rgba(242, 62, 26, 0.1);
+    
+    /* Controles de Paginación */
+    --ag-control-panel-background-color: #252525;
+    --ag-widget-container-horizontal-padding: 10px;
+    --ag-widget-container-vertical-padding: 10px;
+    
+    font-family: inherit;
+    font-size: 13px; /* Texto un poco más compacto para móvil */
+}
+
+/* Quitar bordes externos del grid para que fluya con el card container */
+.ag-root-wrapper {
+    border: none !important;
+    border-radius: 0 !important;
+}
+
+.ag-watermark { display: none !important; }
+

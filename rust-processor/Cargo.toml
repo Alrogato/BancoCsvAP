@@ -1,0 +1,12 @@
+[package]
+name = "rust-processor"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# CORRECCIÓN: Activamos 'with-chrono-0_4' para permitir fechas en SQL
+postgres = { version = "0.19", features = ["with-chrono-0_4"] }
+csv = "1.3"
+serde = { version = "1.0", features = ["derive"] }
+chrono = "0.4"
+rust_decimal = { version = "1.33", features = ["db-postgres"] }

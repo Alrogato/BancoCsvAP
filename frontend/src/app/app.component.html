@@ -1,0 +1,143 @@
+<div class="min-h-screen flex flex-col p-4 md:p-6 max-w-7xl mx-auto space-y-6">
+  
+  <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">
+        Banco<span class="text-white">App</span> <span class="text-banco-accent">Processor</span>
+      </h1>
+      <p class="text-banco-text-muted text-sm mt-1">Sistema de Conciliación Bancaria</p>
+    </div>
+    <div class="flex gap-2">
+      <span class="px-3 py-1 rounded-full bg-[#2a2a2a] border border-neutral-800 text-xs text-emerald-400 font-mono flex items-center gap-1">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE
+      </span>
+      <span class="px-3 py-1 rounded-full bg-[#2a2a2a] border border-neutral-800 text-xs text-banco-text-muted font-mono">
+         v1.2.0
+      </span>
+    </div>
+  </header>
+
+  <main class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full flex-1">
+    
+    <div class="lg:col-span-1">
+      <div 
+        class="border-2 border-dashed rounded-xl p-6 md:p-8 text-center transition-all duration-300 h-full flex flex-col justify-center relative"
+        [class.border-banco-accent]="isDragging"
+        [class.bg-banco-card]="!isDragging"
+        [class.bg-[#252525]]="isDragging"
+        [class.border-neutral-700]="!isDragging"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div *ngIf="!selectedFile" class="space-y-4 animate-fade-in">
+          <div class="w-16 h-16 bg-[#202020] rounded-full flex items-center justify-center mx-auto border border-neutral-700 shadow-lg">
+             <svg class="w-8 h-8 text-banco-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+             </svg>
+          </div>
+          <div>
+            <p class="text-white font-semibold text-lg">Carga tu archivo CSV</p>
+            <p class="text-banco-text-muted text-xs mt-1">Arrastra o selecciona para procesar</p>
+          </div>
+          <label class="inline-block cursor-pointer w-full group">
+            <span class="block w-full py-3 bg-white/5 group-hover:bg-white/10 text-banco-accent border border-banco-accent/30 rounded-lg text-sm font-medium transition-all duration-200">
+              Explorar archivos
+            </span>
+            <input type="file" class="hidden" (change)="onFileSelected($event)" accept=".csv,.txt">
+          </label>
+        </div>
+
+        <div *ngIf="selectedFile" class="text-left w-full space-y-4 animate-fade-in">
+          
+          <div class="flex items-center justify-between p-4 bg-[#202020] rounded-xl border border-neutral-800 shadow-inner">
+             <div class="flex items-center gap-3 overflow-hidden">
+                <div class="w-10 h-10 bg-emerald-500/10 text-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 border border-emerald-500/20">
+                   <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                </div>
+                <div class="flex flex-col overflow-hidden">
+                    <span class="text-white text-sm font-medium truncate">{{ selectedFile.name }}</span>
+                    <span class="text-neutral-500 text-xs">{{ (selectedFile.size / 1024).toFixed(2) }} KB</span>
+                </div>
+             </div>
+             <button *ngIf="!isUploading" (click)="selectedFile = null" class="text-neutral-500 hover:text-red-400 transition-colors p-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+             </button>
+          </div>
+          
+          <div *ngIf="isUploading" class="space-y-2">
+            <div class="flex justify-between text-xs text-neutral-400">
+              <span>Procesando datos...</span>
+              <span class="text-banco-accent font-mono font-bold">{{ uploadProgress }}%</span>
+            </div>
+            <div class="w-full bg-[#202020] rounded-full h-2 overflow-hidden border border-neutral-800">
+              <div 
+                class="bg-gradient-to-r from-banco-accent to-orange-600 h-full transition-all duration-300 ease-out shadow-[0_0_10px_rgba(242,62,26,0.5)]" 
+                [style.width.%]="uploadProgress">
+              </div>
+            </div>
+          </div>
+
+          <button 
+            (click)="upload()" 
+            [disabled]="isUploading"
+            class="w-full py-3.5 rounded-lg font-bold text-sm transition-all duration-200 flex items-center justify-center gap-2"
+            [ngClass]="isUploading 
+                ? 'bg-neutral-800 text-neutral-500 cursor-not-allowed' 
+                : 'bg-banco-accent hover:bg-[#d63617] text-white shadow-lg shadow-red-900/20 hover:shadow-red-900/40 transform hover:-translate-y-0.5'">
+            
+            <span *ngIf="!isUploading">INICIAR PROCESAMIENTO</span>
+            
+            <span *ngIf="isUploading" class="flex items-center gap-2">
+                <svg class="animate-spin h-4 w-4 text-neutral-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Procesando...
+            </span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="lg:col-span-2 bg-banco-card rounded-xl border border-neutral-800 overflow-hidden flex flex-col h-[500px] md:h-[600px] shadow-2xl">
+      
+      <div class="p-4 border-b border-neutral-700 bg-[#252525] flex flex-col md:flex-row justify-between md:items-center gap-3">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-banco-accent"></span> 
+          Monitor de Transacciones
+        </h2>
+        
+        <div class="relative w-full md:w-64">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="h-4 w-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input 
+            type="text" 
+            [(ngModel)]="searchText"
+            placeholder="Buscar referencia, monto..." 
+            class="block w-full pl-10 pr-3 py-2 border border-neutral-700 rounded-lg leading-5 bg-[#202020] text-neutral-300 placeholder-neutral-600 focus:outline-none focus:border-banco-accent focus:ring-1 focus:ring-banco-accent sm:text-sm transition-colors"
+          >
+        </div>
+      </div>
+      
+      <div class="flex-1 w-full h-full overflow-hidden">
+        <ag-grid-angular
+          style="width: 100%; height: 100%;"
+          [class]="themeClass"
+          [rowData]="rowData"
+          [columnDefs]="colDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+          [quickFilterText]="searchText"
+          [animateRows]="true"
+        ></ag-grid-angular>
+      </div>
+    </div>
+
+  </main>
+</div>
+

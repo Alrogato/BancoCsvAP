@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # --- Frontend ---
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "8080:80"
+    networks:
+      - banco-net
+
+  # --- Backend ---
+  app:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.prod
+    restart: always
+    env_file: .env
+    volumes:
+      # AGREGAMOS :z AL FINAL PARA ARREGLAR SELINUX AUTOMÁTICAMENTE
+      - ./backend/storage:/var/www/html/storage:z
+    depends_on:
+      - db
+    networks:
+      - banco-net
+
+  # --- Nginx Backend ---
+  nginx-backend:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./backend/public:/var/www/html/public
+    depends_on:
+      - app
+    networks:
+      - banco-net
+
+  # --- Base de Datos ---
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    command: >
+      postgres 
+      -c synchronous_commit=off 
+      -c shared_buffers=256MB 
+      -c max_wal_size=1GB 
+      -c checkpoint_timeout=10min
+    networks:
+      - banco-net
+
+volumes:
+  pg_data:
+
+networks:
+  banco-net:
+    driver: bridge

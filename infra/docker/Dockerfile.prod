@@ -1,0 +1,45 @@
+# --- Stage 1: Compilación del Motor Rust ---
+FROM rust:1.82-slim-bookworm as rust_builder
+
+WORKDIR /usr/src/app
+# Copiaremos el código fuente de Rust (lo crearemos en la Sub-fase 2.B)
+COPY rust-processor/ .
+# Instalamos dependencias de sistema necesarias para compilar
+RUN apt-get update && apt-get install -y libpq-dev pkg-config
+# Compilamos en modo release (Optimizado al máximo)
+# Nota: Si falla porque la carpeta está vacía, crearemos un dummy project luego
+RUN if [ -f Cargo.toml ]; then cargo build --release; fi
+
+# --- Stage 2: Entorno de Ejecución Laravel + PHP-FPM ---
+FROM php:8.2-fpm-bookworm
+
+WORKDIR /var/www/html
+
+# Instalar dependencias del sistema y extensiones PHP
+RUN apt-get update && apt-get install -y \
+    libpq-dev \
+    libzip-dev \
+    unzip \
+    git \
+    curl \
+    && docker-php-ext-install pdo pdo_pgsql pgsql zip \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Instalar Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Copiar Binario de Rust desde el Stage 1
+# (Usamos una ruta condicional por si aún no hemos compilado Rust, para no romper el build inicial)
+COPY --from=rust_builder /usr/src/app/target/release/rust-processor /usr/local/bin/rust_processor
+# Damos permisos de ejecución
+RUN chmod +x /usr/local/bin/rust_processor || true
+
+# Copiar Código Laravel
+COPY backend/ .
+
+# Permisos de carpetas Laravel
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true
+
+EXPOSE 9000
+CMD ["php-fpm"]
+
